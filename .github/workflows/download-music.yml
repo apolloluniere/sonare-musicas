@@ -45,10 +45,12 @@ jobs:
           }
           
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata `
-            --parse-metadata "$env:ARTIST`:%(meta_artist)s" `
-            --parse-metadata "$env:TITLE`:%(meta_title)s" `
-            -o "out/%(meta_artist)s - %(meta_title)s.mp3" $url
+          
+          # Separa as variáveis para o PowerShell não se perder
+          $safeArtist = $env:ARTIST
+          $safeTitle = $env:TITLE
+          
+          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata --parse-metadata "${safeArtist}:%(meta_artist)s" --parse-metadata "${safeTitle}:%(meta_title)s" -o "out/%(meta_artist)s - %(meta_title)s.mp3" $url
 
       - name: Subir para o Release
         shell: pwsh
