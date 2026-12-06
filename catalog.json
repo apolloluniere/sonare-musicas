@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-06T22:39:08.252Z",
+  "updatedAt": "2026-12-06T23:08:50.838Z",
   "tracks": [
+    {
+      "id": "842948614",
+      "title": "VIDEOCLUB - Amour plastique (clip officiel)",
+      "artist": "Adèle Castillon",
+      "duration": 232,
+      "cover": null,
+      "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/VIDEOCLUB.-.Amour.plastique.clip.officiel.mp3",
+      "lyrics": null,
+      "addedAt": "2026-12-06T23:08:28Z"
+    },
     {
       "id": "842853598",
       "title": "TUPI & YAGO OPROPRIO - Só Você Me Traz",
