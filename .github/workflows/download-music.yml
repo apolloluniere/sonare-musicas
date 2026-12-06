@@ -3,15 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       title:
-        description: "Título"
         required: true
       artist:
-        description: "Artista"
         required: true
-      duration:
-        description: "Duração"
-        required: false
-        default: "0"
 
 permissions:
   contents: write
@@ -27,17 +21,19 @@ jobs:
           TITLE: ${{ inputs.title }}
           ARTIST: ${{ inputs.artist }}
         run: |
+          $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+          
           if (Test-Path out) { Remove-Item -Recurse -Force out }
           New-Item -ItemType Directory -Force -Path out | Out-Null
           
           $query = "$env:ARTIST $env:TITLE"
-          Write-Host "Buscando: $query"
           
-          # Sintaxe idêntica à do seu script .bat que funcionou
-          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata --parse-metadata "$env:ARTIST:%(meta_artist)s" -o "out/%(title)s.mp3" "ytsearch1:$query"
+          # Removemos o --parse-metadata e usamos %(uploader)s e %(title)s no nome do arquivo
+          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata -o "out/%(uploader)s - %(title)s.mp3" "ytsearch1:$query"
           
           Write-Host "Subindo para o GitHub..."
-          gh release upload vol-1 out/*.mp3 --clobber
+          # Adicionado o -R com o nome do seu repositório
+          gh release upload vol-1 out/*.mp3 --clobber -R apolloluniere/sonare-musicas
           
           Write-Host "Atualizando catalogo..."
-          gh workflow run catalogo.yml
+          gh workflow run catalogo.yml -R apolloluniere/sonare-musicas
