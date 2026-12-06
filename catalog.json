@@ -1,14 +1,15 @@
 {
-  "updatedAt": "2026-12-06T03:28:06.477Z",
+  "updatedAt": "2026-12-06T06:20:48.809Z",
   "tracks": [
     {
       "id": "839253693",
-      "title": "Mundo da Lua prod Patricio Sid -converted",
+      "title": "Mundo da Lua",
       "artist": "Yago Oproprio",
       "duration": 154,
       "cover": null,
       "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/Yago.Oproprio.-.Mundo.da.Lua.prod.Patricio.Sid.-converted.mp3",
-      "addedAt": "2026-12-06T03:07:51Z"
+      "addedAt": "2026-12-06T03:07:51Z",
+      "lyrics": null
     }
   ]
 }
