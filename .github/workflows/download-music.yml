@@ -1,0 +1,107 @@
+name: download-music
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Título da música"
+        required: true
+      artist:
+        description: "Artista"
+        required: true
+      duration:
+        description: "Duração esperada em segundos (0 = pular validação)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: download-music
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar yt-dlp + ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          pip install -U yt-dlp
+
+      - name: Buscar no YouTube (1º resultado)
+        id: search
+        env:
+          TITLE: ${{ inputs.title }}
+          ARTIST: ${{ inputs.artist }}
+        run: |
+          set -euo pipefail
+          QUERY="ytsearch1:${ARTIST} ${TITLE} audio"
+          echo "Buscando: $QUERY"
+          INFO=$(yt-dlp --no-warnings --no-playlist --skip-download -R 3 \
+            --print "%(duration)s|%(id)s|%(webpage_url)s|%(title)s" \
+            "$QUERY")
+          echo "Resultado: $INFO"
+          DUR=$(echo "$INFO" | cut -d'|' -f1)
+          YTID=$(echo "$INFO" | cut -d'|' -f2)
+          URL=$(echo "$INFO" | cut -d'|' -f3)
+          YTITLE=$(echo "$INFO" | cut -d'|' -f4)
+          {
+            echo "duration=$DUR"
+            echo "id=$YTID"
+            echo "url=$URL"
+            echo "title=$YTITLE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Validar duração
+        if: inputs.duration != '0' && inputs.duration != ''
+        env:
+          EXPECTED: ${{ inputs.duration }}
+          GOT: ${{ steps.search.outputs.duration }}
+          URL: ${{ steps.search.outputs.url }}
+        run: |
+          set -euo pipefail
+          echo "Esperado: ${EXPECTED}s · Encontrado: ${GOT}s"
+          DIFF=$((GOT - EXPECTED))
+          DIFF=${DIFF#-}
+          if [ "$DIFF" -gt 15 ]; then
+            echo "::error::Duração difere em ${DIFF}s (esperado ${EXPECTED}s, achado ${GOT}s). Possível match errado."
+            echo "::error::URL do vídeo: $URL"
+            exit 1
+          fi
+
+      - name: Baixar e converter para MP3
+        env:
+          TITLE: ${{ inputs.title }}
+          ARTIST: ${{ inputs.artist }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          SAFE_TITLE=$(echo "$TITLE" | tr -d ':%/\\')
+          SAFE_ARTIST=$(echo "$ARTIST" | tr -d ':%/\\')
+          yt-dlp \
+            --no-playlist \
+            -x --audio-format mp3 --audio-quality 0 \
+            --embed-metadata \
+            --parse-metadata "${SAFE_ARTIST}:%(meta_artist)s" \
+            --parse-metadata "${SAFE_TITLE}:%(meta_title)s" \
+            -o "out/%(meta_artist)s - %(meta_title)s.%(ext)s" \
+            "${{ steps.search.outputs.url }}"
+          ls -la out/
+
+      - name: Subir para o Release vol-1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! gh release view vol-1 >/dev/null 2>&1; then
+            gh release create vol-1 --title "Volume 1" --notes "Músicas do Sonare"
+          fi
+          gh release upload vol-1 out/*.mp3 --clobber
+
+      - name: Disparar atualização do catálogo
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run catalogo.yml
