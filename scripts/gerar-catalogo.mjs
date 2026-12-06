@@ -11,15 +11,32 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 const AUDIO = /\.(mp3|m4a|aac|flac|ogg|opus|wav)$/i;
+const LRC = /\.lrc$/i;
+/** "Minha.Musica.mp3" e "Minha.Musica.lrc" → mesma chave, para casar música e letra. */
+const chave = (nome) => nome.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const CATALOG = 'catalog.json';
 const CAPAS = 'capas';
 
 const token = process.env.GITHUB_TOKEN;
 const repo = process.env.GITHUB_REPOSITORY; // "usuario/repositorio"
 
+/** Tira sobras como "-converted", "(Official Video)", "prod. Fulano". */
+function limpar(raw) {
+  let s = raw
+    .replace(AUDIO, '')
+    .replace(/[._]+/g, ' ')
+    .replace(/\s*[-–]?\s*\b(converted|convertido|final|copy|c[oó]pia|remaster(ed)?|hq|hd|320 ?kbps|128 ?kbps)\b\s*$/gi, '')
+    .replace(/[([][^)\]]*(official|oficial|video|v[ií]deo|lyric|letra|audio|[aá]udio|clipe|visualizer)[^)\]]*[)\]]/gi, '')
+    .replace(/\s*[([]?\bprod\.?(\s+by)?\s+[^)\]]+[)\]]?\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  s = s.replace(/\s*[-–]?\s*\b(converted|convertido|final)\b\s*$/gi, '').replace(/[-–\s]+$/, '').trim();
+  return s || raw.trim();
+}
+
 function nomeBonito(arquivo) {
   // GitHub troca espaços por pontos no nome dos anexos: "Minha.Musica.mp3"
-  const base = arquivo.replace(AUDIO, '').replace(/[._]+/g, ' ').trim();
+  const base = limpar(arquivo);
   const partes = base.split(' - ');
   if (partes.length >= 2) return { artist: partes[0].trim(), title: partes.slice(1).join(' - ').trim() };
   return { artist: '', title: base || 'Sem título' };
@@ -44,7 +61,7 @@ async function lerMusica(caminho, id, nomeArquivo) {
     writeFileSync(cover, pic.data);
   }
   return {
-    title: c.title?.trim() || guess.title,
+    title: limpar(c.title?.trim() || guess.title),
     artist: c.artist?.trim() || c.albumartist?.trim() || guess.artist || 'Desconhecido',
     album: c.album?.trim() || undefined,
     genre: c.genre?.[0] || undefined,
@@ -64,6 +81,7 @@ async function gh(url) {
 /** Todas as músicas anexadas em todas as Releases do repositório. */
 async function listarAnexos() {
   const anexos = [];
+  const letras = new Map(); // chave do nome → URL do .lrc
   for (let page = 1; ; page++) {
     const releases = await gh(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`);
     if (!releases.length) break;
@@ -72,6 +90,7 @@ async function listarAnexos() {
       for (let ap = 1; ; ap++) {
         const assets = ap === 1 && r.assets.length < 100 ? r.assets : await gh(`${r.assets_url}?per_page=100&page=${ap}`);
         for (const a of assets) {
+          if (LRC.test(a.name)) letras.set(chave(a.name), a.browser_download_url);
           if (AUDIO.test(a.name)) {
             anexos.push({ id: String(a.id), name: a.name, url: a.browser_download_url, apiUrl: a.url, createdAt: a.created_at });
           }
@@ -81,6 +100,7 @@ async function listarAnexos() {
     }
     if (releases.length < 100) break;
   }
+  for (const a of anexos) a.lyrics = letras.get(chave(a.name)) ?? null;
   return anexos;
 }
 
@@ -115,7 +135,7 @@ async function main() {
     for (const a of anexos) {
       const ja = porId.get(a.id);
       if (ja) {
-        tracks.push({ ...ja, file: a.url }); // já processada antes: reaproveita
+        tracks.push({ ...ja, title: limpar(ja.title), file: a.url, lyrics: a.lyrics }); // já processada: reaproveita
         continue;
       }
       console.log(`+ nova: ${a.name}`);
@@ -123,7 +143,7 @@ async function main() {
       try {
         await baixarAnexo(a, arq);
         const info = await lerMusica(arq, a.id, a.name);
-        tracks.push({ id: a.id, ...info, file: a.url, addedAt: a.createdAt });
+        tracks.push({ id: a.id, ...info, file: a.url, lyrics: a.lyrics, addedAt: a.createdAt });
       } catch (e) {
         console.warn(`  ! pulei ${a.name}: ${e.message}`);
       } finally {
