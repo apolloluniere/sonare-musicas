@@ -9,7 +9,7 @@ on:
         description: "Artista"
         required: true
       duration:
-        description: "Duração esperada em segundos (0 = pular validação)"
+        description: "Duração em segundos"
         required: false
         default: "0"
 
@@ -17,109 +17,46 @@ permissions:
   contents: write
   actions: write
 
-concurrency:
-  group: download-music
-  cancel-in-progress: false
-
 jobs:
   download:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
-      - name: Instalar yt-dlp (nightly) e ffmpeg
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg
-          curl -L https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
-          chmod a+rx /usr/local/bin/yt-dlp
-
-      - name: Iniciar PO Token Provider (Bypass do Bot)
-        run: |
-          # Roda um servidor em background que gera os tokens de validação
-          docker run -d --name bgutil-provider -p 4416:4416 brainicism/bgutil-ytdlp-pot-provider:latest
-          sleep 3
-
-      - name: Decodificar cookies do YouTube
-        run: |
-          echo "${{ secrets.YOUTUBE_COOKIES }}" | base64 -d > cookies.txt
-
-      - name: Buscar no YouTube (1º resultado)
-        id: search
+      - name: Baixar e converter
+        shell: pwsh
         env:
           TITLE: ${{ inputs.title }}
           ARTIST: ${{ inputs.artist }}
         run: |
-          set -euo pipefail
-          QUERY="ytsearch1:${ARTIST} ${TITLE} audio"
-          echo "Buscando: $QUERY"
+          $query = "$env:ARTIST $env:TITLE audio"
+          Write-Host "Buscando: $query"
           
-          # Adicionado o argumento do PO Token
-          INFO=$(yt-dlp --cookies cookies.txt \
-            --extractor-args "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416" \
-            --no-warnings --no-playlist --skip-download -R 3 \
-            --print "%(duration)s|%(id)s|%(webpage_url)s|%(title)s" \
-            "$QUERY")
-            
-          echo "Resultado: $INFO"
-          DUR=$(echo "$INFO" | cut -d'|' -f1)
-          YTID=$(echo "$INFO" | cut -d'|' -f2)
-          URL=$(echo "$INFO" | cut -d'|' -f3)
-          YTITLE=$(echo "$INFO" | cut -d'|' -f4)
-          {
-            echo "duration=$DUR"
-            echo "id=$YTID"
-            echo "url=$URL"
-            echo "title=$YTITLE"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Validar duração
-        if: inputs.duration != '0' && inputs.duration != ''
-        env:
-          EXPECTED: ${{ inputs.duration }}
-          GOT: ${{ steps.search.outputs.duration }}
-          URL: ${{ steps.search.outputs.url }}
-        run: |
-          set -euo pipefail
-          echo "Esperado: ${EXPECTED}s · Encontrado: ${GOT}s"
-          DIFF=$((GOT - EXPECTED))
-          DIFF=${DIFF#-}
-          if [ "$DIFF" -gt 15 ]; then
-            echo "::error::Duração difere em ${DIFF}s."
-            exit 1
-          fi
-
-      - name: Baixar e converter para MP3
-        env:
-          TITLE: ${{ inputs.title }}
-          ARTIST: ${{ inputs.artist }}
-        run: |
-          set -euo pipefail
-          mkdir -p out
-          SAFE_TITLE=$(echo "$TITLE" | tr -d ':%/\\')
-          SAFE_ARTIST=$(echo "$ARTIST" | tr -d ':%/\\')
+          $info = yt-dlp --no-warnings --no-playlist --skip-download -R 3 --print "%(duration)s|%(webpage_url)s" "ytsearch1:$query"
+          $duration = $info.Split('|')[0]
+          $url = $info.Split('|')[1]
+          Write-Host "Encontrado: Duracao $duration s | URL: $url"
           
-          yt-dlp \
-            --cookies cookies.txt \
-            --extractor-args "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416" \
-            --no-playlist \
-            -x --audio-format mp3 --audio-quality 0 \
-            --embed-metadata \
-            --parse-metadata "${SAFE_ARTIST}:%(meta_artist)s" \
-            --parse-metadata "${SAFE_TITLE}:%(meta_title)s" \
-            -o "out/%(meta_artist)s - %(meta_title)s.mp3" \
-            "${{ steps.search.outputs.url }}"
-          ls -la out/
+          $expected = [int]"${{ inputs.duration }}"
+          if ($expected -gt 0) {
+            $diff = [Math]::Abs([int]$duration - $expected)
+            if ($diff -gt 15) {
+              Write-Error "Duração difere em ${diff}s."
+              exit 1
+            }
+          }
+          
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata `
+            --parse-metadata "$env:ARTIST`:%(meta_artist)s" `
+            --parse-metadata "$env:TITLE`:%(meta_title)s" `
+            -o "out/%(meta_artist)s - %(meta_title)s.mp3" $url
 
-      - name: Subir para o Release vol-1
+      - name: Subir para o Release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          if ! gh release view vol-1 >/dev/null 2>&1; then
+          if (!(gh release view vol-1 2>$null)) {
             gh release create vol-1 --title "Volume 1" --notes "Músicas do Sonare"
-          fi
+          }
           gh release upload vol-1 out/*.mp3 --clobber
-
-      - name: Disparar atualização do catálogo
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run catalogo.yml
+          gh workflow run catalogo.yml
