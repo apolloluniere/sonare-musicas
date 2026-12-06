@@ -1,6 +1,26 @@
 {
-  "updatedAt": "2026-12-06T06:20:48.809Z",
+  "updatedAt": "2026-12-06T19:29:13.641Z",
   "tracks": [
+    {
+      "id": "842255235",
+      "title": "Sotam - Sinceramente",
+      "artist": "Sotam",
+      "duration": 155,
+      "cover": null,
+      "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/Sotam.-.Sinceramente.mp3",
+      "lyrics": null,
+      "addedAt": "2026-12-06T19:28:39Z"
+    },
+    {
+      "id": "842255234",
+      "title": "Sotam - Sinceramente",
+      "artist": "Sotam",
+      "duration": 155,
+      "cover": null,
+      "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/Sotam.-.Sotam.-.Sinceramente.mp3",
+      "lyrics": null,
+      "addedAt": "2026-12-06T19:28:39Z"
+    },
     {
       "id": "839253693",
       "title": "Mundo da Lua",
