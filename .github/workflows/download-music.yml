@@ -22,19 +22,22 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Baixar e converter
-        shell: cmd
+        shell: powershell
         env:
           TITLE: ${{ inputs.title }}
           ARTIST: ${{ inputs.artist }}
         run: |
-          if exist out rmdir /s /q out
-          mkdir out
-          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata --parse-metadata "%ARTIST%:%%(meta_artist)s" -o "out/%%(title)s.mp3" "ytsearch1:%ARTIST% %TITLE%"
-
-      - name: Subir para o Release
-        shell: cmd
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
+          if (Test-Path out) { Remove-Item -Recurse -Force out }
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          
+          $query = "$env:ARTIST $env:TITLE"
+          Write-Host "Buscando: $query"
+          
+          # Sintaxe idêntica à do seu script .bat que funcionou
+          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata --parse-metadata "$env:ARTIST:%(meta_artist)s" -o "out/%(title)s.mp3" "ytsearch1:$query"
+          
+          Write-Host "Subindo para o GitHub..."
           gh release upload vol-1 out/*.mp3 --clobber
+          
+          Write-Host "Atualizando catalogo..."
           gh workflow run catalogo.yml
