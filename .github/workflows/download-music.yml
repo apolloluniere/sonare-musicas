@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       title:
-        description: "Título da música"
+        description: "Título"
         required: true
       artist:
         description: "Artista"
         required: true
       duration:
-        description: "Duração em segundos"
+        description: "Duração"
         required: false
         default: "0"
 
@@ -22,43 +22,19 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Baixar e converter
-        shell: pwsh
+        shell: cmd
         env:
           TITLE: ${{ inputs.title }}
           ARTIST: ${{ inputs.artist }}
         run: |
-          $query = "$env:ARTIST $env:TITLE audio"
-          Write-Host "Buscando: $query"
-          
-          $info = yt-dlp --no-warnings --no-playlist --skip-download -R 3 --print "%(duration)s|%(webpage_url)s" "ytsearch1:$query"
-          $duration = $info.Split('|')[0]
-          $url = $info.Split('|')[1]
-          Write-Host "Encontrado: Duracao $duration s | URL: $url"
-          
-          $expected = [int]"${{ inputs.duration }}"
-          if ($expected -gt 0) {
-            $diff = [Math]::Abs([int]$duration - $expected)
-            if ($diff -gt 15) {
-              Write-Error "Duração difere em ${diff}s."
-              exit 1
-            }
-          }
-          
-          New-Item -ItemType Directory -Force -Path out | Out-Null
-          
-          # Separa as variáveis para o PowerShell não se perder
-          $safeArtist = $env:ARTIST
-          $safeTitle = $env:TITLE
-          
-          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata --parse-metadata "${safeArtist}:%(meta_artist)s" --parse-metadata "${safeTitle}:%(meta_title)s" -o "out/%(meta_artist)s - %(meta_title)s.mp3" $url
+          if exist out rmdir /s /q out
+          mkdir out
+          yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-metadata --parse-metadata "%ARTIST%:%%(meta_artist)s" -o "out/%%(title)s.mp3" "ytsearch1:%ARTIST% %TITLE%"
 
       - name: Subir para o Release
-        shell: pwsh
+        shell: cmd
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if (!(gh release view vol-1 2>$null)) {
-            gh release create vol-1 --title "Volume 1" --notes "Músicas do Sonare"
-          }
           gh release upload vol-1 out/*.mp3 --clobber
           gh workflow run catalogo.yml
