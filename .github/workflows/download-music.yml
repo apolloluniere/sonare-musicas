@@ -25,20 +25,22 @@ jobs:
   download:
     runs-on: ubuntu-latest
     steps:
-      - name: Instalar yt-dlp (nightly), ffmpeg e deno
+      - name: Instalar yt-dlp (nightly) e ffmpeg
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
-          # Instala a versão mais recente (nightly) diretamente do GitHub
           curl -L https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
           chmod a+rx /usr/local/bin/yt-dlp
-          curl -fsSL https://deno.land/install.sh | sh
-          echo "$HOME/.deno/bin" >> $GITHUB_PATH
+
+      - name: Iniciar PO Token Provider (Bypass do Bot)
+        run: |
+          # Roda um servidor em background que gera os tokens de validação
+          docker run -d --name bgutil-provider -p 4416:4416 brainicism/bgutil-ytdlp-pot-provider:latest
+          sleep 3
 
       - name: Decodificar cookies do YouTube
         run: |
           echo "${{ secrets.YOUTUBE_COOKIES }}" | base64 -d > cookies.txt
-          ls -la cookies.txt
 
       - name: Buscar no YouTube (1º resultado)
         id: search
@@ -50,8 +52,10 @@ jobs:
           QUERY="ytsearch1:${ARTIST} ${TITLE} audio"
           echo "Buscando: $QUERY"
           
-          # Força o uso do player_client 'tv_samsung' que funciona bem com cookies
-          INFO=$(yt-dlp --cookies cookies.txt --extractor-args "youtube:player_client=tv_samsung" --no-warnings --no-playlist --skip-download -R 3 \
+          # Adicionado o argumento do PO Token
+          INFO=$(yt-dlp --cookies cookies.txt \
+            --extractor-args "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416" \
+            --no-warnings --no-playlist --skip-download -R 3 \
             --print "%(duration)s|%(id)s|%(webpage_url)s|%(title)s" \
             "$QUERY")
             
@@ -79,8 +83,7 @@ jobs:
           DIFF=$((GOT - EXPECTED))
           DIFF=${DIFF#-}
           if [ "$DIFF" -gt 15 ]; then
-            echo "::error::Duração difere em ${DIFF}s (esperado ${EXPECTED}s, achado ${GOT}s). Possível match errado."
-            echo "::error::URL do vídeo: $URL"
+            echo "::error::Duração difere em ${DIFF}s."
             exit 1
           fi
 
@@ -96,7 +99,7 @@ jobs:
           
           yt-dlp \
             --cookies cookies.txt \
-            --extractor-args "youtube:player_client=tv_samsung" \
+            --extractor-args "youtubepot-bgutilhttp:base_url=http://127.0.0.1:4416" \
             --no-playlist \
             -x --audio-format mp3 --audio-quality 0 \
             --embed-metadata \
