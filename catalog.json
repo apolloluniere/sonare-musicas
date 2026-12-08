@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-12-08T04:12:48.897Z",
+  "updatedAt": "2026-12-08T15:08:37.280Z",
   "tracks": [
+    {
+      "id": "850968830",
+      "title": "Wicked Game",
+      "artist": "Chris Isaak",
+      "album": "Best Of Chris Isaak",
+      "duration": 287,
+      "cover": null,
+      "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/Chris.Isaak.-.Wicked.Game.mp3",
+      "lyrics": null,
+      "addedAt": "2026-12-08T15:08:04Z"
+    },
     {
       "id": "848680572",
       "title": "COLADIN (MINHA DEUSA) - ZÉ VAQUEIRO",
