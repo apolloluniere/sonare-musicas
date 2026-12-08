@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T01:12:30.077Z",
+  "updatedAt": "2026-12-08T01:20:51.352Z",
   "tracks": [
     {
       "id": "848137539",
@@ -31,16 +31,6 @@
       "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/Yago.Oproprio.-.Yago.Oproprio.-.Nuvens.Toxicas.prod.Patricio.Sid.mp3",
       "lyrics": null,
       "addedAt": "2026-12-07T22:21:04Z"
-    },
-    {
-      "id": "846260292",
-      "title": "MARINA SENA - POR SUPUESTO",
-      "artist": "Marina Sena",
-      "duration": 270,
-      "cover": null,
-      "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/Marina.Sena.-.MARINA.SENA.-.POR.SUPUESTO.mp3",
-      "lyrics": null,
-      "addedAt": "2026-12-07T15:52:23Z"
     },
     {
       "id": "842958931",
