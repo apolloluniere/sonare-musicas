@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-09T23:25:51.260Z",
+  "updatedAt": "2026-12-09T23:27:11.064Z",
   "tracks": [
+    {
+      "id": "857732994",
+      "title": "PEDRO SAMPAIO - SEQUÊNCIA FEITICEIRA feat MC GW, MC Rodrigo do CN, MC Jhey, MC Nito",
+      "artist": "PEDRO SAMPAIO",
+      "duration": 130,
+      "cover": null,
+      "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/PEDRO.SAMPAIO.-.PEDRO.SAMPAIO.-.SEQUENCIA.FEITICEIRA.feat.MC.GW.MC.Rodrigo.do.CN.MC.Jhey.MC.Nito.mp3",
+      "lyrics": null,
+      "addedAt": "2026-12-09T23:26:42Z"
+    },
     {
       "id": "857728160",
       "title": "PEDRO SAMPAIO, Marina Sena - Escada Do Prédio",
