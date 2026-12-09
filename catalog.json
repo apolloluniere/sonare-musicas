@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-12-09T21:31:40.987Z",
+  "updatedAt": "2026-12-09T22:12:22.624Z",
   "tracks": [
+    {
+      "id": "857489337",
+      "title": "Quero Ser Seu Deus",
+      "artist": "Novo Tempo, Ricardo Martins, Tuiu Costa, Laura Morena, Jairo Souza",
+      "album": "Duetos Novo Tempo, Vol. 3",
+      "duration": 277,
+      "cover": null,
+      "file": "https://github.com/apolloluniere/sonare-musicas/releases/download/vol-1/Novo.Tempo.-.Topic.-.Quero.Ser.Seu.Deus.mp3",
+      "lyrics": null,
+      "addedAt": "2026-12-09T22:11:39Z"
+    },
     {
       "id": "857345381",
       "title": "Gilsons - Proposta",
